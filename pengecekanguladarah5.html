@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToBlUt Blood Tracker v2.5 - Master Final</title>
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --container: #1a1a1a;
+            --accent: #ff0055;
+            --text: #e0e0e0;
+            --input-bg: #262626;
+            --border: #333;
+            --success: #00ff88;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--container);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 0, 85, 0.15);
+            width: 100%;
+            max-width: 450px;
+            border: 1px solid var(--border);
+            box-sizing: border-box;
+        }
+
+        h2 { 
+            color: var(--accent); 
+            text-align: center; 
+            margin-top: 0; 
+            text-transform: uppercase; 
+            letter-spacing: 1.5px;
+            font-size: 1.4rem;
+        }
+
+        .input-group { margin-bottom: 15px; }
+
+        label { 
+            display: block; 
+            margin-bottom: 6px; 
+            font-size: 0.85rem; 
+            color: #aaa; 
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            background: var(--input-bg);
+            border: 1px solid #444;
+            color: white;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+
+        input:focus, select:focus { border-color: var(--accent); }
+
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .btn-add {
+            width: 100%;
+            padding: 15px;
+            background: var(--accent);
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .btn-download {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid var(--success);
+            color: var(--success);
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .btn-add:hover { background: #cc0044; transform: translateY(-2px); }
+        .btn-download:hover { background: var(--success); color: #000; }
+
+        .status-box {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            text-align: center;
+            background: #222;
+            border: 1px dashed #444;
+            min-height: 18px;
+        }
+
+        .danger-zone {
+            margin-top: 25px;
+            border-top: 1px solid #333;
+            padding-top: 15px;
+            text-align: center;
+        }
+
+        .btn-clear {
+            background: none;
+            border: none;
+            color: #555;
+            cursor: pointer;
+            font-size: 11px;
+            text-decoration: underline;
+        }
+
+        .footer { 
+            font-size: 11px; 
+            text-align: center; 
+            margin-top: 20px; 
+            opacity: 0.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🩸 Catatan Gula Nengsih</h2>
+    
+    <div class="input-group">
+        <label>Nama Pasien</label>
+        <input type="text" id="nama" placeholder="Ketik nama lengkap...">
+    </div>
+
+    <div class="input-group">
+        <label>Gula Darah (mg/dL)</label>
+        <input type="number" id="gula" placeholder="Input angka saja">
+    </div>
+
+    <div class="row">
+        <div class="input-group">
+            <label>Waktu Hari</label>
+            <select id="waktuHari">
+                <option value="Pagi">Pagi</option>
+                <option value="Siang">Siang</option>
+                <option value="Sore">Sore</option>
+                <option value="Malam">Malam</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Kondisi Makan</label>
+            <select id="kondisi">
+                <option value="Sebelum Makan">Sebelum Makan</option>
+                <option value="Sesudah Makan">Sesudah Makan</option>
+                <option value="Puasa">Puasa</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>Tanggal & Jam</label>
+        <input type="datetime-local" id="waktu">
+    </div>
+
+    <button class="btn-add" onclick="tambahKeMemori()">TAMBAH KE REKAP</button>
+    <button class="btn-download" onclick="unduhLaporan()">UNDUH LAPORAN (.TXT)</button>
+    
+    <div class="status-box" id="status">Status: Menunggu input...</div>
+
+    <div class="danger-zone">
+        <button class="btn-clear" onclick="hapusSemua()">Reset/Hapus Semua Data di Browser</button>
+    </div>
+
+    <div class="footer">VIRWAN AI SYSTEM &copy; 2026</div>
+</div>
+
+<script>
+    // Ambil data lama dari browser agar tidak hilang saat refresh
+    let databaseLokal = localStorage.getItem("rekapGulaDarah") || "";
+
+    // Set waktu ke sekarang setiap kali load
+    function setWaktuSekarang() {
+        const sekarang = new Date();
+        sekarang.setMinutes(sekarang.getMinutes() - sekarang.getTimezoneOffset());
+        document.getElementById('waktu').value = sekarang.toISOString().slice(0, 16);
+    }
+    setWaktuSekarang();
+
+    // Load nama terakhir agar tidak ngetik ulang
+    window.onload = () => {
+        const namaTerakhir = localStorage.getItem("namaPasienTerakhir");
+        if (namaTerakhir) document.getElementById('nama').value = namaTerakhir;
+        updateStatus();
+    };
+
+    function updateStatus() {
+        const count = (databaseLokal.match(/----------------/g) || []).length;
+        const st = document.getElementById('status');
+        if (count > 0) {
+            st.innerText = `Terpasang: ${count} entri data dalam memori.`;
+            st.style.color = "#00ff88";
+        } else {
+            st.innerText = "Memori kosong. Silakan input data.";
+            st.style.color = "#aaa";
+        }
+    }
+
+    function tambahKeMemori() {
+        const nama = document.getElementById('nama').value.trim();
+        const gula = document.getElementById('gula').value;
+        const hari = document.getElementById('waktuHari').value;
+        const kondisi = document.getElementById('kondisi').value;
+        const tglJam = document.getElementById('waktu').value;
+
+        if (!nama || !gula || !tglJam) {
+            alert("Lengkapi semua kolom!");
+            return;
+        }
+
+        // Format Tanggal & Jam Rapi
+        const dt = new Date(tglJam);
+        const tglRapi = dt.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+        const jamRapi = dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+        const entriBaru = `[ENTRI] ${tglRapi} | Jam ${jamRapi} WIB\nKadar Gula : ${gula} mg/dL\nWaktu Hari : ${hari}\nKeterangan : ${kondisi}\n--------------------------------------------\n`;
+
+        // Gabungkan ke database lokal
+        databaseLokal += entriBaru;
+
+        // Simpan ke LocalStorage agar anti-refresh
+        localStorage.setItem("rekapGulaDarah", databaseLokal);
+        localStorage.setItem("namaPasienTerakhir", nama);
+
+        document.getElementById('gula').value = "";
+        updateStatus();
+        alert("Data berhasil ditambahkan ke memori!");
+    }
+
+    function unduhLaporan() {
+        if (!databaseLokal) {
+            alert("Tidak ada data untuk diunduh!");
+            return;
+        }
+
+        const namaFile = document.getElementById('nama').value || "Rekap";
+        const header = `============================================\n   LAPORAN REKAP GULA DARAH: ${namaFile.toUpperCase()}\n============================================\n\n`;
+        const footer = `\nDicetak pada: ${new Date().toLocaleString('id-ID')}\nVirWan AI System - Professional Blood Tracker`;
+
+        const blob = new Blob([header + databaseLokal + footer], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Laporan_Gula_${namaFile.replace(/\s+/g, '_')}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function hapusSemua() {
+        if (confirm("Hapus semua riwayat catatan di browser ini? Data yang belum diunduh akan hilang selamanya.")) {
+            localStorage.removeItem("rekapGulaDarah");
+            databaseLokal = "";
+            updateStatus();
+            alert("Memori dibersihkan!");
+        }
+    }
+</script>
+
+</body>
+</html>
